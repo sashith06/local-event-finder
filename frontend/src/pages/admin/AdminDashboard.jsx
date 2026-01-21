@@ -1,14 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { Calendar, Users, TrendingUp, Activity, Plus, Search, Filter } from 'lucide-react';
+import { Calendar, Users, TrendingUp, Activity, Plus, Search, Filter, Save } from 'lucide-react';
 
 const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
   const [recentEvents, setRecentEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [showQuickForm, setShowQuickForm] = useState(false);
+  const [quickFormData, setQuickFormData] = useState({
+    title: '',
+    category: '',
+    startDate: '',
+    startTime: '',
+    venue: '',
+    description: ''
+  });
+  const [quickFormLoading, setQuickFormLoading] = useState(false);
   const navigate = useNavigate();
+
+  const categories = [
+    'music', 'sports', 'technology', 'business', 'education',
+    'food', 'art', 'health', 'community', 'other'
+  ];
 
   useEffect(() => {
     fetchDashboardData();
@@ -54,7 +69,81 @@ const AdminDashboard = () => {
     });
   };
 
-  const StatCard = ({ title, value, icon: Icon, trend, color }) => (
+  const handleQuickFormSubmit = async (e) => {
+    e.preventDefault();
+    setQuickFormLoading(true);
+    
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
+      // Combine date and time
+      const startDateTime = new Date(`${quickFormData.startDate}T${quickFormData.startTime}`);
+      
+      const eventData = {
+        title: quickFormData.title,
+        description: quickFormData.description,
+        category: quickFormData.category,
+        schedule: {
+          startDate: startDateTime.toISOString(),
+          endDate: new Date(startDateTime.getTime() + 2 * 60 * 60 * 1000).toISOString(), // Default 2 hours duration
+          timezone: 'America/New_York'
+        },
+        location: {
+          venue: quickFormData.venue
+        },
+        capacity: {
+          maximum: 100, // Default capacity
+          waitlist: false
+        },
+        pricing: {
+          type: 'free',
+          amount: 0,
+          currency: 'USD'
+        },
+        status: 'draft'
+      };
+
+      await axios.post('http://localhost:3002/api/admin/events', eventData, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      // Reset form
+      setQuickFormData({
+        title: '',
+        category: '',
+        startDate: '',
+        startTime: '',
+        venue: '',
+        description: ''
+      });
+      setShowQuickForm(false);
+      
+      // Refresh dashboard data
+      fetchDashboardData();
+      
+      // Show success message
+      alert('Event created successfully!');
+      
+    } catch (error) {
+      console.error('Quick create error:', error);
+      alert('Failed to create event. Please try again.');
+    } finally {
+      setQuickFormLoading(false);
+    }
+  };
+
+  const handleQuickFormChange = (field, value) => {
+    setQuickFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  const StatCard = ({ title, value, trend, color, icon: Icon }) => (
     <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 hover:shadow-md transition-all duration-200">
       <div className="flex items-center justify-between">
         <div>
@@ -116,15 +205,158 @@ const AdminDashboard = () => {
                 View All Events
               </button>
               <button
+                onClick={() => setShowQuickForm(!showQuickForm)}
+                className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Quick Create
+              </button>
+              <button
                 onClick={() => navigate('/admin/events/new')}
                 className="flex items-center px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors"
               >
                 <Plus className="w-4 h-4 mr-2" />
-                Create Event
+                Full Event Form
               </button>
             </div>
           </div>
         </div>
+
+        {/* Quick Event Creation Form */}
+        {showQuickForm && (
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl font-bold text-gray-800">Quick Create Event</h2>
+              <button
+                onClick={() => setShowQuickForm(false)}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                ×
+              </button>
+            </div>
+            
+            <form onSubmit={handleQuickFormSubmit} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {/* Event Name */}
+              <div className="lg:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Event Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={quickFormData.title}
+                  onChange={(e) => handleQuickFormChange('title', e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                  placeholder="Enter event name"
+                />
+              </div>
+
+              {/* Category */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Category *
+                </label>
+                <select
+                  required
+                  value={quickFormData.category}
+                  onChange={(e) => handleQuickFormChange('category', e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                >
+                  <option value="">Select category</option>
+                  {categories.map(category => (
+                    <option key={category} value={category}>
+                      {category.charAt(0).toUpperCase() + category.slice(1)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Date */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Date *
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={quickFormData.startDate}
+                  onChange={(e) => handleQuickFormChange('startDate', e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                />
+              </div>
+
+              {/* Time */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Time *
+                </label>
+                <input
+                  type="time"
+                  required
+                  value={quickFormData.startTime}
+                  onChange={(e) => handleQuickFormChange('startTime', e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                />
+              </div>
+
+              {/* Venue */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Venue
+                </label>
+                <input
+                  type="text"
+                  value={quickFormData.venue}
+                  onChange={(e) => handleQuickFormChange('venue', e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                  placeholder="Enter venue name"
+                />
+              </div>
+
+              {/* Description */}
+              <div className="lg:col-span-3">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Description
+                </label>
+                <textarea
+                  value={quickFormData.description}
+                  onChange={(e) => handleQuickFormChange('description', e.target.value)}
+                  rows={3}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                  placeholder="Brief event description"
+                />
+              </div>
+
+              {/* Submit Button */}
+              <div className="lg:col-span-3 flex justify-end gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowQuickForm(false)}
+                  className="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={quickFormLoading}
+                  className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors disabled:opacity-50 flex items-center gap-2"
+                >
+                  {quickFormLoading ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                      Creating...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="w-4 h-4" />
+                      Create Event
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
 
         {/* Stats Grid */}
         {stats && (
@@ -162,36 +394,57 @@ const AdminDashboard = () => {
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-bold text-gray-800">Recent Events</h2>
-              <button
-                onClick={() => navigate('/admin/events')}
-                className="text-emerald-600 hover:text-emerald-700 text-sm font-medium"
-              >
-                View All →
-              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => navigate('/admin/events/new')}
+                  className="text-emerald-600 hover:text-emerald-700 text-sm font-medium"
+                >
+                  + New
+                </button>
+                <button
+                  onClick={() => navigate('/admin/events')}
+                  className="text-emerald-600 hover:text-emerald-700 text-sm font-medium"
+                >
+                  View All →
+                </button>
+              </div>
             </div>
             <div className="space-y-4">
               {recentEvents.map((event) => (
                 <div
                   key={event._id}
-                  className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
-                  onClick={() => navigate(`/admin/events/${event._id}`)}
+                  className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer group"
+                  onClick={() => navigate(`/admin/events/${event._id}/edit`)}
                 >
                   <div className="flex-1">
-                    <h3 className="font-medium text-gray-800 mb-1">{event.title}</h3>
-                    <p className="text-sm text-gray-600">{formatDate(event.schedule.startDate)}</p>
+                    <h3 className="font-medium text-gray-800 mb-1 group-hover:text-emerald-600 transition-colors">
+                      {event.title}
+                    </h3>
+                    <div className="flex items-center gap-4 text-sm text-gray-600">
+                      <span className="flex items-center gap-1">
+                        <Calendar className="w-3 h-3" />
+                        {formatDate(event.schedule.startDate)}
+                      </span>
+                      {event.location?.venue && (
+                        <span className="flex items-center gap-1">
+                          <Search className="w-3 h-3" />
+                          {event.location.venue}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      event.status === 'published' 
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : event.status === 'draft'
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${event.status === 'published'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : event.status === 'draft'
                         ? 'bg-yellow-100 text-yellow-800'
                         : 'bg-gray-100 text-gray-800'
-                    }`}>
+                      }`}>
                       {event.status}
                     </span>
-                    <span className="text-sm text-gray-500">
-                      {event.capacity.registered}/{event.capacity.maximum}
+                    <span className="text-sm text-gray-500 flex items-center gap-1">
+                      <Users className="w-3 h-3" />
+                      {event.capacity?.registered || 0}/{event.capacity?.maximum || 0}
                     </span>
                   </div>
                 </div>
@@ -199,7 +452,13 @@ const AdminDashboard = () => {
               {recentEvents.length === 0 && (
                 <div className="text-center py-8 text-gray-500">
                   <Calendar className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-                  <p>No events found</p>
+                  <p className="mb-3">No events found</p>
+                  <button
+                    onClick={() => setShowQuickForm(true)}
+                    className="text-emerald-600 hover:text-emerald-700 font-medium"
+                  >
+                    Create your first event
+                  </button>
                 </div>
               )}
             </div>
@@ -207,28 +466,97 @@ const AdminDashboard = () => {
 
           {/* Popular Categories */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-            <h2 className="text-xl font-bold text-gray-800 mb-6">Popular Categories</h2>
-            <div className="space-y-4">
-              {stats?.insights.popularCategories.map((category, index) => (
-                <div key={category._id} className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className={`w-3 h-3 rounded-full ${
-                      index === 0 ? 'bg-emerald-500' :
-                      index === 1 ? 'bg-blue-500' :
-                      index === 2 ? 'bg-purple-500' :
-                      index === 3 ? 'bg-yellow-500' : 'bg-gray-400'
-                    }`}></div>
-                    <span className="font-medium text-gray-800 capitalize">{category._id}</span>
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl font-bold text-gray-800">Quick Actions</h2>
+            </div>
+            
+            {/* Quick Search */}
+            <div className="mb-6">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Find Events
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Search events by name..."
+                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                  onKeyPress={(e) => {
+                    if (e.key === 'Enter' && e.target.value.trim()) {
+                      navigate(`/admin/events?search=${encodeURIComponent(e.target.value.trim())}`);
+                    }
+                  }}
+                />
+                <button
+                  onClick={(e) => {
+                    const input = e.target.previousElementSibling;
+                    if (input.value.trim()) {
+                      navigate(`/admin/events?search=${encodeURIComponent(input.value.trim())}`);
+                    }
+                  }}
+                  className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors"
+                >
+                  <Search className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Popular Categories */}
+            <div className="mb-6">
+              <h3 className="text-lg font-semibold text-gray-800 mb-4">Popular Categories</h3>
+              <div className="space-y-4">
+                {stats?.insights.popularCategories.map((category, index) => (
+                  <div 
+                    key={category._id} 
+                    className="flex items-center justify-between cursor-pointer hover:bg-gray-50 p-2 rounded-lg transition-colors"
+                    onClick={() => navigate(`/admin/events?category=${category._id}`)}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className={`w-3 h-3 rounded-full ${index === 0 ? 'bg-emerald-500' :
+                        index === 1 ? 'bg-blue-500' :
+                          index === 2 ? 'bg-purple-500' :
+                            index === 3 ? 'bg-yellow-500' : 'bg-gray-400'
+                        }`}></div>
+                      <span className="font-medium text-gray-800 capitalize">{category._id}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-gray-600">{category.count} events</span>
+                      <Filter className="w-4 h-4 text-gray-400" />
+                    </div>
                   </div>
-                  <span className="text-gray-600">{category.count} events</span>
-                </div>
-              ))}
-              {(!stats?.insights.popularCategories || stats.insights.popularCategories.length === 0) && (
-                <div className="text-center py-8 text-gray-500">
-                  <Filter className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-                  <p>No category data available</p>
-                </div>
-              )}
+                ))}
+                {(!stats?.insights.popularCategories || stats.insights.popularCategories.length === 0) && (
+                  <div className="text-center py-8 text-gray-500">
+                    <Filter className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+                    <p>No category data available</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Quick Actions */}
+            <div className="space-y-2">
+              <h3 className="text-lg font-semibold text-gray-800 mb-3">Quick Actions</h3>
+              <button
+                onClick={() => navigate('/admin/events?status=draft')}
+                className="w-full flex items-center justify-between p-3 bg-yellow-50 border border-yellow-200 rounded-lg hover:bg-yellow-100 transition-colors"
+              >
+                <span className="text-yellow-800 font-medium">View Draft Events</span>
+                <span className="text-yellow-600">→</span>
+              </button>
+              <button
+                onClick={() => navigate('/admin/events?status=published')}
+                className="w-full flex items-center justify-between p-3 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition-colors"
+              >
+                <span className="text-emerald-800 font-medium">View Published Events</span>
+                <span className="text-emerald-600">→</span>
+              </button>
+              <button
+                onClick={() => setShowQuickForm(true)}
+                className="w-full flex items-center justify-center p-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                <span className="font-medium">Quick Create Event</span>
+              </button>
             </div>
           </div>
         </div>
