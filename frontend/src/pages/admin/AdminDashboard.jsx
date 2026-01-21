@@ -72,7 +72,7 @@ const AdminDashboard = () => {
   const handleQuickFormSubmit = async (e) => {
     e.preventDefault();
     setQuickFormLoading(true);
-    
+
     try {
       const token = localStorage.getItem('token');
       if (!token) {
@@ -82,7 +82,7 @@ const AdminDashboard = () => {
 
       // Combine date and time
       const startDateTime = new Date(`${quickFormData.startDate}T${quickFormData.startTime}`);
-      
+
       const eventData = {
         title: quickFormData.title,
         description: quickFormData.description,
@@ -121,13 +121,13 @@ const AdminDashboard = () => {
         description: ''
       });
       setShowQuickForm(false);
-      
+
       // Refresh dashboard data
       fetchDashboardData();
-      
+
       // Show success message
       alert('Event created successfully!');
-      
+
     } catch (error) {
       console.error('Quick create error:', error);
       alert('Failed to create event. Please try again.');
@@ -234,7 +234,7 @@ const AdminDashboard = () => {
                 ×
               </button>
             </div>
-            
+
             <form onSubmit={handleQuickFormSubmit} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {/* Event Name */}
               <div className="lg:col-span-2">
@@ -469,7 +469,7 @@ const AdminDashboard = () => {
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-bold text-gray-800">Quick Actions</h2>
             </div>
-            
+
             {/* Quick Search */}
             <div className="mb-6">
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -505,8 +505,8 @@ const AdminDashboard = () => {
               <h3 className="text-lg font-semibold text-gray-800 mb-4">Popular Categories</h3>
               <div className="space-y-4">
                 {stats?.insights.popularCategories.map((category, index) => (
-                  <div 
-                    key={category._id} 
+                  <div
+                    key={category._id}
                     className="flex items-center justify-between cursor-pointer hover:bg-gray-50 p-2 rounded-lg transition-colors"
                     onClick={() => navigate(`/admin/events?category=${category._id}`)}
                   >
