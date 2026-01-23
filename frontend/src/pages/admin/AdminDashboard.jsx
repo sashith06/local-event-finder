@@ -8,7 +8,7 @@ const AdminDashboard = () => {
   const [recentEvents, setRecentEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [showQuickForm, setShowQuickForm] = useState(false);
+  const [showQuickForm, setShowQuickForm] = useState(true); // Always show the form
   const [quickFormData, setQuickFormData] = useState({
     title: '',
     category: '',
@@ -125,11 +125,11 @@ const AdminDashboard = () => {
       // Refresh dashboard data
       fetchDashboardData();
 
-      // Show success message
-      alert('Event created successfully!');
+      // Show success message with more detail
+      alert(`Event "${quickFormData.title}" created successfully! You can now manage it from the Events section.`);
 
-    } catch (error) {
-      console.error('Quick create error:', error);
+      // Scroll to top to show stats update
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       alert('Failed to create event. Please try again.');
     } finally {
       setQuickFormLoading(false);
@@ -202,161 +202,18 @@ const AdminDashboard = () => {
                 className="flex items-center px-4 py-2 bg-slate-600 text-white rounded-lg hover:bg-slate-700 transition-colors"
               >
                 <Search className="w-4 h-4 mr-2" />
-                View All Events
-              </button>
-              <button
-                onClick={() => setShowQuickForm(!showQuickForm)}
-                className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Quick Create
+                Manage Events
               </button>
               <button
                 onClick={() => navigate('/admin/events/new')}
                 className="flex items-center px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors"
               >
                 <Plus className="w-4 h-4 mr-2" />
-                Full Event Form
+                Advanced Form
               </button>
             </div>
           </div>
         </div>
-
-        {/* Quick Event Creation Form */}
-        {showQuickForm && (
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-gray-800">Quick Create Event</h2>
-              <button
-                onClick={() => setShowQuickForm(false)}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                ×
-              </button>
-            </div>
-
-            <form onSubmit={handleQuickFormSubmit} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {/* Event Name */}
-              <div className="lg:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Event Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={quickFormData.title}
-                  onChange={(e) => handleQuickFormChange('title', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                  placeholder="Enter event name"
-                />
-              </div>
-
-              {/* Category */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Category *
-                </label>
-                <select
-                  required
-                  value={quickFormData.category}
-                  onChange={(e) => handleQuickFormChange('category', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                >
-                  <option value="">Select category</option>
-                  {categories.map(category => (
-                    <option key={category} value={category}>
-                      {category.charAt(0).toUpperCase() + category.slice(1)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Date */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Date *
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={quickFormData.startDate}
-                  onChange={(e) => handleQuickFormChange('startDate', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                />
-              </div>
-
-              {/* Time */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Time *
-                </label>
-                <input
-                  type="time"
-                  required
-                  value={quickFormData.startTime}
-                  onChange={(e) => handleQuickFormChange('startTime', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                />
-              </div>
-
-              {/* Venue */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Venue
-                </label>
-                <input
-                  type="text"
-                  value={quickFormData.venue}
-                  onChange={(e) => handleQuickFormChange('venue', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                  placeholder="Enter venue name"
-                />
-              </div>
-
-              {/* Description */}
-              <div className="lg:col-span-3">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Description
-                </label>
-                <textarea
-                  value={quickFormData.description}
-                  onChange={(e) => handleQuickFormChange('description', e.target.value)}
-                  rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                  placeholder="Brief event description"
-                />
-              </div>
-
-              {/* Submit Button */}
-              <div className="lg:col-span-3 flex justify-end gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setShowQuickForm(false)}
-                  className="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={quickFormLoading}
-                  className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors disabled:opacity-50 flex items-center gap-2"
-                >
-                  {quickFormLoading ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
-                      Creating...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="w-4 h-4" />
-                      Create Event
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
 
         {/* Stats Grid */}
         {stats && (
@@ -387,6 +244,153 @@ const AdminDashboard = () => {
             />
           </div>
         )}
+
+        {/* Event Creation Section */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8">
+          <h2 className="text-xl font-bold text-gray-800 mb-6">Create New Event</h2>
+
+          <form onSubmit={handleQuickFormSubmit} className="space-y-6">
+            {/* First Row - Event Name and Category */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Event Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={quickFormData.title}
+                  onChange={(e) => handleQuickFormChange('title', e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-lg"
+                  placeholder="Enter your event name"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Category *
+                </label>
+                <select
+                  required
+                  value={quickFormData.category}
+                  onChange={(e) => handleQuickFormChange('category', e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-lg"
+                >
+                  <option value="">Select category</option>
+                  {categories.map(category => (
+                    <option key={category} value={category}>
+                      {category.charAt(0).toUpperCase() + category.slice(1)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Second Row - Date, Time, and Venue */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <Calendar className="w-4 h-4 inline mr-1" />
+                  Event Date *
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={quickFormData.startDate}
+                  onChange={(e) => handleQuickFormChange('startDate', e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-lg"
+                  min={new Date().toISOString().split('T')[0]}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <Activity className="w-4 h-4 inline mr-1" />
+                  Start Time *
+                </label>
+                <input
+                  type="time"
+                  required
+                  value={quickFormData.startTime}
+                  onChange={(e) => handleQuickFormChange('startTime', e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-lg"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <Search className="w-4 h-4 inline mr-1" />
+                  Venue
+                </label>
+                <input
+                  type="text"
+                  value={quickFormData.venue}
+                  onChange={(e) => handleQuickFormChange('venue', e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-lg"
+                  placeholder="Enter venue name"
+                />
+              </div>
+            </div>
+
+            {/* Third Row - Description */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Event Description
+              </label>
+              <textarea
+                value={quickFormData.description}
+                onChange={(e) => handleQuickFormChange('description', e.target.value)}
+                rows={4}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-lg"
+                placeholder="Describe your event - what to expect, who should attend, any special requirements..."
+              />
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex justify-end gap-4 pt-4 border-t border-gray-200">
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickFormData({
+                    title: '',
+                    category: '',
+                    startDate: '',
+                    startTime: '',
+                    venue: '',
+                    description: ''
+                  });
+                }}
+                className="px-6 py-3 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors font-medium"
+              >
+                Clear Form
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/admin/events/new')}
+                className="px-6 py-3 bg-slate-600 text-white rounded-lg hover:bg-slate-700 transition-colors font-medium"
+              >
+                Advanced Options
+              </button>
+              <button
+                type="submit"
+                disabled={quickFormLoading}
+                className="px-8 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors disabled:opacity-50 flex items-center gap-2 font-medium text-lg"
+              >
+                {quickFormLoading ? (
+                  <>
+                    <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
+                    Creating Event...
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-5 h-5" />
+                    Create Event
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
 
         {/* Recent Events & Popular Categories */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -454,10 +458,13 @@ const AdminDashboard = () => {
                   <Calendar className="w-12 h-12 mx-auto mb-3 text-gray-300" />
                   <p className="mb-3">No events found</p>
                   <button
-                    onClick={() => setShowQuickForm(true)}
+                    onClick={() => {
+                      // Scroll to the creation form
+                      document.querySelector('form').scrollIntoView({ behavior: 'smooth' });
+                    }}
                     className="text-emerald-600 hover:text-emerald-700 font-medium"
                   >
-                    Create your first event
+                    Create your first event ↑
                   </button>
                 </div>
               )}
@@ -551,11 +558,11 @@ const AdminDashboard = () => {
                 <span className="text-emerald-600">→</span>
               </button>
               <button
-                onClick={() => setShowQuickForm(true)}
-                className="w-full flex items-center justify-center p-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                onClick={() => navigate('/admin/events')}
+                className="w-full flex items-center justify-center p-3 bg-slate-600 text-white rounded-lg hover:bg-slate-700 transition-colors"
               >
-                <Plus className="w-4 h-4 mr-2" />
-                <span className="font-medium">Quick Create Event</span>
+                <Search className="w-4 h-4 mr-2" />
+                <span className="font-medium">Browse All Events</span>
               </button>
             </div>
           </div>

@@ -51,6 +51,26 @@ const Navbar = () => {
                   Dashboard
                 </Link>
 
+                <Link
+                  to="/create-event"
+                  className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${isActive('/create-event')
+                    ? 'bg-green-600 text-white shadow-md'
+                    : 'text-slate-200 hover:bg-green-600 hover:text-white'
+                    }`}
+                >
+                  Create Event
+                </Link>
+
+                <Link
+                  to="/my-events"
+                  className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${isActive('/my-events')
+                    ? 'bg-blue-600 text-white shadow-md'
+                    : 'text-slate-200 hover:bg-blue-600 hover:text-white'
+                    }`}
+                >
+                  My Events
+                </Link>
+
                 {/* Admin Panel Link - Only show for admin users */}
                 {user?.role === 'admin' && (
                   <Link
